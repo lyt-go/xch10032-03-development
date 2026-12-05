@@ -20,6 +20,7 @@ from app.services.hydrology_archive import HydrologyArchiveService
 from app.services.pollution_event import PollutionEventService
 from app.services.expend_budget import ExpendBudgetService
 from app.services.public_service import PublicServiceService
+from app.services.equipment_handover import EquipmentHandoverService
 
 SERVICES: dict[str, BaseModuleService] = {
     "station_register": StationRegisterService(),
@@ -40,6 +41,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "pollution_event": PollutionEventService(),
     "expend_budget": ExpendBudgetService(),
     "public_service": PublicServiceService(),
+    "equipment_handover": EquipmentHandoverService(),
 }
 
 

@@ -11,11 +11,12 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              19个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/handover.py  应急演练器材交接看板接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
@@ -68,6 +69,28 @@ npm run dev
 | 污染事件 | `pollution_event` | 事件档案 | 事件编号、发生河段、污染物 |
 | 经费预算 | `expend_budget` | 预算台账 | 预算项目、预算年度、预算金额 |
 | 公众服务 | `public_service` | 服务记录 | 服务内容、服务对象、服务方式 |
+| 器材交接 | `equipment_handover` | 交接凭据 | 单据编号、单据类型、器材编号、演练环节、经费批次、出库号、时段 |
+
+## 应急演练器材交接看板
+
+应急演练值班交接专用，前端入口为「器材交接看板」（路由 `/handover-board`），
+底层凭据走 `equipment_handover` 模块的统一资源路由，看板聚合走 `/api/handover`。
+
+- `GET /api/handover/board`：两班共享器材占用清单、各经费批次领用/退还/实际使用/待结实际数量、
+  每份回执的继续办理资格、经费预算待办。
+- `POST /api/handover/refresh-budget-todos`：按看板回执把待结数量、待结款刷新回经费批次预算台账。
+- `GET /api/handover/trace?出库号=CK-0615-01`：原值班员用第一次出库号查实际领用和调拨去向。
+- 凭据动作仍走 `POST /api/equipment_handover/{id}/actions`：
+  纸单到达、凭调拨单接手、核验回执、退未用件、办理支出。
+
+业务规则（校验全部在 `app/services/equipment_handover.py` 内）：
+
+1. P7 同一时段只在一个演练环节名下算作已领，同器材同时段跨环节的回执核验会被驳回；
+2. 器材调拨只转移保管权，调拨单领用数量为 0，不合并两个演练的经费批次；
+3. 上午纸单迟到不失效，纸单到达后原签收仍是上午已持有设备的实际保管凭据，可办 2 小时费用；
+4. 接班人凭调拨单先取得接班资格，才能核验下午实际使用回执；
+5. 经费支出只认看板核验通过的实际使用回执，分别登记上午已耗、下午待结款，写入对应经费批次；
+6. 退回的未用物资只计入退还数量，从应结（待结）数量中剔除，不产生费用。
 
 ## 约定
 
